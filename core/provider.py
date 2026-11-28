@@ -31,14 +31,13 @@ TEMPLATE = {
     "provider_type": "speech_to_text",
     "enable": True,
     "model_root": r"H:\ASR_Enhance_Scripts",
-    "with_emotion": True,
     "enable_vad": True,
     "enable_yamnet": True,
     "enable_separate": True,
+    "enable_sensevoice": True,
     "max_seconds": 180,
     "num_threads": 0,
     "quality_threshold": 0.5,
-    "annotate_events": True,
     "silent_reply": "[这段语音里没有人声]",
     "voice_prefix": "（语音 {seconds}s）",
     "voice_fingerprint": False,
@@ -47,22 +46,14 @@ TEMPLATE = {
 }
 
 
-@register_provider_adapter(
-    PROVIDER_TYPE,
-    "Sensevoice ASR语音转写增强（VAD/分离 + SenseVoice）",
-    provider_type=ProviderType.SPEECH_TO_TEXT,
-    default_config_tmpl=dict(TEMPLATE),
-)
 class ProviderAsrEnhance(STTProvider):
     def __init__(self, provider_config: dict, provider_settings: dict) -> None:
         super().__init__(provider_config, provider_settings)
         cfg = {**TEMPLATE, **(provider_config or {})}
         self.model_root = str(cfg.get("model_root") or "")
-        self.with_emotion = bool(cfg.get("with_emotion", False))
         self.max_seconds = int(cfg.get("max_seconds", 180) or 180)
         self.num_threads = int(cfg.get("num_threads", 0) or 0)
         self.quality_threshold = float(cfg.get("quality_threshold", 0.5) if cfg.get("quality_threshold") is not None else 0.5)
-        self.annotate_events = bool(cfg.get("annotate_events", True))
         self.silent_reply = str(cfg.get("silent_reply") or "[这段语音里没有人声]")
         self.voice_prefix = str(cfg.get("voice_prefix") or "")
         self.voice_fingerprint = bool(cfg.get("voice_fingerprint", False))
@@ -74,6 +65,7 @@ class ProviderAsrEnhance(STTProvider):
         self.enable_vad = bool(cfg.get("enable_vad", True))
         self.enable_yamnet = bool(cfg.get("enable_yamnet", True))
         self.enable_separate = bool(cfg.get("enable_separate", True))
+        self.enable_sensevoice = bool(cfg.get("enable_sensevoice", True))
         self._pipeline: Pipeline | None = None
         self.set_model("asr-enhance-local")
 
@@ -94,7 +86,7 @@ class ProviderAsrEnhance(STTProvider):
             enable_vad=self.enable_vad,
             enable_yamnet=self.enable_yamnet,
             enable_separate=self.enable_separate,
-            enable_sensevoice=True,
+            enable_sensevoice=self.enable_sensevoice,
             num_threads=self.num_threads,
             ffmpeg=str(bundle.get("ffmpeg") or ""),
             quality_threshold=self.quality_threshold,
@@ -122,6 +114,9 @@ class ProviderAsrEnhance(STTProvider):
             pass
 
     async def initialize(self) -> None:
+        if not self.enable_sensevoice:
+            logger.info("[ASR+] SenseVoice 已在设置中关闭，provider 不加载识别模型")
+            return
         try:
             self._cleanup_old_dirs()
             pipeline = await executor.run_blocking(self._ensure_pipeline)
@@ -141,6 +136,9 @@ class ProviderAsrEnhance(STTProvider):
 
     # ---------------- 识别 ----------------
     async def get_text(self, audio_url: str) -> str:
+        if not self.enable_sensevoice:
+            logger.info("[ASR+] SenseVoice 已在设置中关闭，跳过转写")
+            return ""
         try:
             path = await self._resolve_path(audio_url)
             work = (
@@ -168,10 +166,11 @@ class ProviderAsrEnhance(STTProvider):
                 (result.get("decision") or {}).get("path"),
             )
             return self.dialect_reply
-        if self.annotate_events:
-            text = self._annotate(result, text)
+        # 事件标注跟随声音事件开关：YAMNet 关闭时 timeline 为空，自然不标注
+        text = self._annotate(result, text)
 
-        if self.with_emotion and speech.get("emotion"):
+        # 情绪是 SenseVoice 原生输出，固定带上
+        if speech.get("emotion"):
             text = f"（{speech['emotion']}）{text}"
 
         duration = float((result.get("audio") or {}).get("duration") or 0.0)
@@ -273,3 +272,36 @@ class ProviderAsrEnhance(STTProvider):
             str(audio_url), media_type="audio", default_suffix=".wav"
         ).as_path(target_format="wav") as audio:
             return Path(audio.path)
+
+
+def _register_provider() -> None:
+    """幂等注册：热重载时复用已有条目，避免「适配器已注册」异常。"""
+    desc = "Sensevoice ASR语音转写增强（VAD/分离 + SenseVoice）"
+    try:
+        from astrbot.core.provider.register import provider_cls_map, provider_registry
+
+        existing = provider_cls_map.get(PROVIDER_TYPE)
+        if existing is not None:
+            # 插件重载：把旧元数据指向新类，保证后续实例化用新代码
+            existing.cls_type = ProviderAsrEnhance
+            existing.desc = desc
+            existing.default_config_tmpl = dict(TEMPLATE)
+            existing.provider_type = ProviderType.SPEECH_TO_TEXT
+            for index, meta in enumerate(provider_registry):
+                if meta is existing:
+                    provider_registry[index] = existing
+                    break
+            logger.debug("[ASR+] provider %s 已注册，热重载复用", PROVIDER_TYPE)
+            return
+    except Exception as exc:  # noqa: BLE001
+        logger.warning(f"[ASR+] 检查 provider 注册状态失败: {exc}")
+
+    register_provider_adapter(
+        PROVIDER_TYPE,
+        desc,
+        provider_type=ProviderType.SPEECH_TO_TEXT,
+        default_config_tmpl=dict(TEMPLATE),
+    )(ProviderAsrEnhance)
+
+
+_register_provider()

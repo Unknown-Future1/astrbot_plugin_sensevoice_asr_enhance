@@ -58,6 +58,7 @@ class Pipeline:
             num_threads=num_threads,
             enable_separate=enable_separate,
             enable_yamnet=enable_yamnet,
+            enable_vad=enable_vad,
         )
         self.separator = Separator(uvr_model, num_threads=num_threads) if enable_separate else None
         self.sensevoice = SenseVoice(sensevoice_dir, num_threads=num_threads) if enable_sensevoice else None

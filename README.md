@@ -25,6 +25,27 @@ QQ 语音 → 插件 → 文字（含笑声/掌声等标注） → 大模型 →
 
 ---
 
+## 📌 先把话说清楚：它为什么看起来「臃肿」
+
+> 其实 QQ 语音这类**单人、短句、近场**的音频，直接丢给 SenseVoice 基本就能转得不错，
+> 并不需要 VAD、人声分离、声音事件这一整套。
+
+做这个插件，主要是为个人想做的**视频理解插件**提前准备「音频分支」：
+
+- 视频里的音频往往是**长段、带 BGM、有音效、多人说话**
+- 需要先判断声音构成（有没有人声、音乐占多少、有没有爆炸/笑声）
+- 该分离的分离、该跳过的跳过，再交给 ASR
+- 事件时间戳也要能对上画面时间
+
+所以这个插件比「QQ 语音转写」的实际需求要重一些——**这些能力现在看是冗余，等音频分支接进视频理解时可以直接复用**。
+
+如果只想要最基础的 QQ 语音转写：其实**只留 SenseVoice 就够了**。
+
+在插件设置里关掉「启用 VAD 人声检测」「启用音乐主导时的人声分离」「启用声音事件判断」，
+插件就退化成「SenseVoice 直转」的最小形态，但是还是推荐至少开启VAD，能过滤掉像纯音乐和静音输入时SenseVoice误判的情况。
+
+---
+
 ## ✨ 功能特性
 
 | 特性 | 说明 |
@@ -34,7 +55,7 @@ QQ 语音 → 插件 → 文字（含笑声/掌声等标注） → 大模型 →
 | 👂 **VAD 人声检测** | 纯音乐/静音直接返回「没有人声」，不瞎编文字 |
 | 🔔 **声音事件** | YAMNet 识别笑声/掌声/咳嗽等，按时间戳内联进文本 |
 | ⏱️ **事件时间戳** | 例如「你们在说什么啊（笑声 3.2s）我也想听听」 |
-| 🎭 **情绪前缀** | 识别出情绪时加「（开心）」前缀（默认开启，可关） |
+| 🎭 **情绪前缀** | SenseVoice 原生情绪，固定加「（开心）」前缀 |
 | 🏷️ **语音来源标记** | 转写文本前加「（语音 7.2s）」，让模型知道这是语音而不是打字 |
 | 🛟 **低质量兜底** | 转写不可信时再尝试分离抢救，仍不行返回「没听清」提示，避免垃圾文本 |
 | 🧩 **自动注册 STT** | 首次启动自动注册 provider `asr-enhance-local` 并设为默认 |
@@ -80,15 +101,19 @@ ASR_Enhance_Scripts\
 
 1. **装插件**：AstrBot 面板 → 插件市场搜索「Sensevoice ASR语音转写增强」（或 `astrbot_plugin_sensevoice_asr_enhance`），安装
 
-2. **下载模型包**：从 [Releases](https://github.com/Unknown-Future1/ASR_Enhance_Scripts/releases) 下载 `ASR_Enhance_Scripts.zip`，解压到任意目录，例如 `D:\ASR_Enhance_Scripts`
+2. **下载模型包**：从 [Releases](https://github.com/Unknown-Future1/ASR_Enhance_Scripts/releases) 下载 `ASR_Enhance_Scripts.zip`，解压到任意目录，例如 `H:\ASR_Enhance_Scripts`
 
-3. **填模型目录**：插件设置里「本地模型包目录」填这个文件夹，保存 → **重启 AstrBot**
+3. **填模型目录**：插件设置里「本地模型包目录」填放刚刚下载完模型的那个文件夹，例如 `H:\ASR_Enhance_Scripts`
+   → **保存并关闭** → **再重启 AstrBot！！**
+   - 只填文件夹即可
+
+   ![设置步骤](https://gcore.jsdelivr.net/gh/Unknown-Future1/ASR_Enhance_Scripts@27dd853b99462fe99e8e6599b960b67b10c6c958/images/setup-step.png)
 
 首次启动会自动：
 
 - 注册 STT provider `asr-enhance-local`
 - 设为默认语音转文字 provider
-- 把 ffmpeg 复制到 `data/plugin_data/astrbot_plugin_sensevoice_asr_enhance/bin/`
+- 把 ffmpeg 复制到插件数据目录 `data/plugin_data/astrbot_plugin_sensevoice_asr_enhance/bin/`
 
 > 第一次启动日志提示「已注册…重启后生效」属正常，再重启一次即可。
 > 之后日志会显示 `[ASR+] STT provider 就绪 | SenseVoice=… | 分离=UVR | YAMNet=True | ffmpeg=…`
@@ -119,7 +144,7 @@ QQ 语音
   │
   ├─ 事件标注（社交类全标；置信度低加「疑似」）
   │
-  └─ 情绪前缀（可关）→ 返回文字给大模型
+  └─ 情绪前缀（SenseVoice 原生）→ 返回文字给大模型
 ```
 
 ### 判型规则
@@ -152,8 +177,8 @@ QQ 语音
 | 短语音 <10s | 0.3 ~ 0.6s |
 | 20s 干净语音 | 0.8s |
 | 64s 新闻 | 4.5s |
-| 20s 混合音频（分离） | 13 ~ 16s |
-| 44s 混合音频（分离） | 45 ~ 47s |
+| 20s 混合(背景音乐+人声)音频（分离） | 13 ~ 16s |
+| 44s 混合(背景音乐+人声)音频（分离） | 45 ~ 47s |
 | 静音 | 0.03s |
 
 
@@ -172,14 +197,12 @@ QQ 语音
 | `model_root` | `string` | `H:\ASR_Enhance_Scripts` | 模型包目录，插件自动找包内组件 |
 | `enable_vad` | `bool` | `true` | 人声检测，防止纯音乐被硬转成文字 |
 | `enable_separate` | `bool` | `true` | 音乐主导时自动分离人声 |
-| `enable_yamnet` | `bool` | `true` | 声音事件识别（笑声/掌声/咳嗽…） |
+| `enable_yamnet` | `bool` | `true` | 声音事件判断。开启后会在对应句子后插入事件标记：确定写「（笑声 5.2s）」，低置信写「（疑似掌声 5.0s）」 |
 
 ### 输出控制
 
 | 参数 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `annotate_events` | `bool` | `true` | 在文本里标注事件：确定写「（笑声 5.2s）」，低置信写「（疑似掌声 5.0s）」 |
-| `with_emotion` | `bool` | `true` | 给文本加「（开心）」这类情绪前缀 |
 | `voice_prefix` | `string` | `（语音 {seconds}s）` | 转写文本前的语音标记，`{seconds}` 会替换成时长；留空关闭 |
 | `voice_fingerprint` | `bool` | `false` | 在标记和日志里加 6 位音频指纹；**只标识音频内容，不对应消息 ID** |
 | `reply_with_audio` | `bool` | `true` | 文本后附一行「音乐占比 / 人声占比 / 音效」（chat 模式） |
@@ -234,7 +257,7 @@ q = 语速分 × 用字多样性分 × 功能词分
 
 ### 有 BGM 的语音识别很差
 
-确认 `enable_separate=true`。混合音频会走 UVR 分离，分离后识别质量会明显提升，但耗时增加（约 0.55x 实时）。
+确认设置里的「启用音乐主导时的人声分离」已开启。混合音频会走 UVR 分离，分离后识别质量会明显提升，但耗时增加（约 0.55x 实时）。
 
 ### 短暂语音被判定为「没听清」
 
@@ -250,7 +273,7 @@ q = 语速分 × 用字多样性分 × 功能词分
 
 - 标注只包含社交类（笑声/掌声/咳嗽/叹气/低语…），噪声类永远不会进文本
 - 置信度 <0.35 的事件会带「疑似」前缀
-- 不想要标注就把 `annotate_events` 关掉
+- 不想要标注就把「启用声音事件判断」关掉
 
 ---
 

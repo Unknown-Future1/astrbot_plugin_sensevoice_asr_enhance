@@ -2,7 +2,7 @@
   "enable_sensevoice": {
     "type": "bool",
     "description": "启用 SenseVoice 识别",
-    "hint": "关闭后无法给后台大模型输入语音文字",
+    "hint": "启用后提供语音转文字，并自动带上 SenseVoice 原生情绪前缀（如「（开心）」）；关闭后无法给后台大模型输入语音文字",
     "default": true
   },
   "model_root": {
@@ -13,7 +13,7 @@
   },
   "enable_vad": {
     "type": "bool",
-    "description": "启用 VAD 人声检测",
+    "description": "启用 VAD 人声检测(推荐开启)",
     "hint": "用于判断人声占比，防止纯音乐被误识别为文字；还有判断背景音乐与人声占比",
     "default": true
   },
@@ -26,19 +26,13 @@
   "enable_yamnet": {
     "type": "bool",
     "description": "启用声音事件判断",
-    "hint": "用于判断语音中出现的部分声音，如笑声，掌声等事件",
+    "hint": "用于判断语音中出现的部分声音，开启后会在对应句子后插入事件标记：确定的写「（笑声 5.2s）」，低置信度的写「（疑似掌声 5.0s）」",
     "default": true
   },
   "reply_with_audio": {
     "type": "bool",
     "description": "回复附带声音信息",
     "hint": "在文字后加一行（音乐占比 / 人声占比 / 音效）",
-    "default": true
-  },
-  "with_emotion": {
-    "type": "bool",
-    "description": "转写文本带情绪前缀",
-    "hint": "给后台模型的文本前加「（开心）」这类情绪前缀；默认开启，想要纯文字就关掉",
     "default": true
   },
   "max_seconds": {
@@ -57,12 +51,6 @@
     "description": "自动分离音频人声的最大音频时长（秒）",
     "hint": "0 = 不限制（推荐）；QQ 语音最长 3 分钟，可以损失部分时间换质量，混合音频需要分离人声后提取才可用",
     "default": 0
-  },
-  "annotate_events": {
-    "type": "bool",
-    "description": "在转写文本里标注声音事件",
-    "hint": "开启后会在对应句子后插入事件标记：确定的写「（笑声 5.2s）」，低置信度的写「（疑似掌声 5.0s）」",
-    "default": true
   },
   "num_threads": {
     "type": "int",

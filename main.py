@@ -31,9 +31,7 @@ DEFAULTS = {
     "reply_with_audio": True,
     "num_threads": 0,
     "mode": "provider",
-    "with_emotion": True,
     "quality_threshold": 0.5,
-    "annotate_events": True,
     "silent_reply": "[这段语音里没有人声]",
     "voice_prefix": "（语音 {seconds}s）",
     "voice_fingerprint": False,
@@ -85,7 +83,7 @@ class AsrEnhancePlugin(Star):
             # 同步插件设置到 provider
             for item in ours:
                 for key in (
-                    "model_root", "with_emotion", "enable_vad", "enable_yamnet",
+                    "model_root", "enable_vad", "enable_yamnet", "enable_sensevoice",
                     "enable_separate", "max_seconds", "num_threads",
                 ):
                     value = self.config.get(key)
