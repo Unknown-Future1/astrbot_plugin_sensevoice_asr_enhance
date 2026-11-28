@@ -6,7 +6,7 @@
   纯 CPU / ONNX 推理，<strong>不需要 torch、不需要显卡、不依赖任何云端 API</strong>。
 </p>
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.2.0-blue" alt="version" />
+  <img src="https://img.shields.io/badge/version-0.3.0-blue" alt="version" />
   <img src="https://img.shields.io/badge/AstrBot-%E2%89%A5%204.29.4-orange" alt="astrbot" />
   <img src="https://img.shields.io/badge/backend-SenseVoice%20%2B%20UVR%20%2B%20YAMNet-4f9cf9" alt="backend" />
   <img src="https://img.shields.io/badge/license-MIT-green" alt="license" />
@@ -251,6 +251,12 @@ q = 语速分 × 用字多样性分 × 功能词分
 - 标注只包含社交类（笑声/掌声/咳嗽/叹气/低语…），噪声类永远不会进文本
 - 置信度 <0.35 的事件会带「疑似」前缀
 - 不想要标注就把 `annotate_events` 关掉
+
+---
+
+## 📝 更新日志
+
+版本变化见 [CHANGELOG.md](CHANGELOG.md)。
 
 ---
 
