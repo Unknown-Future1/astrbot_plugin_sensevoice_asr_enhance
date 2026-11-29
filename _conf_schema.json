@@ -35,6 +35,30 @@
     "hint": "在文字后加一行（音乐占比 / 人声占比 / 音效）",
     "default": true
   },
+  "lexicon_enable": {
+    "type": "bool",
+    "description": "启用词表纠错提示",
+    "hint": "用于提示 ASR 语音转写疑似出错的词语，例如:余生 -> 转写成了 与生，开启后，交给模型的转写内容为「与生（疑：余生）」。可以自己添加纠错词内容，词表位置：(astrbot文件夹中)data/plugin_data/astrbot_plugin_sensevoice_asr_enhance/lexicon/hotwords.txt。改完一定记得保存！",
+    "default": true
+  },
+  "lexicon_threshold": {
+    "type": "float",
+    "description": "疑似判定阈值",
+    "hint": "0~1，越高越严格；默认 0.85",
+    "default": 0.85
+  },
+  "lexicon_max_hints": {
+    "type": "int",
+    "description": "单条语音最多提示几处",
+    "hint": "0 = 不限制（默认，全部提示）",
+    "default": 0
+  },
+  "lexicon_per_sentence": {
+    "type": "int",
+    "description": "单句最多提示几处",
+    "hint": "0 = 不限制（默认，一句里全部提示）",
+    "default": 0
+  },
   "max_seconds": {
     "type": "int",
     "description": "单条语音最长处理秒数，QQ语音最长 3 分钟 180s 即可",

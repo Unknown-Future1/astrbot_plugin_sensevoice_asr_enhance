@@ -19,7 +19,7 @@ from .core import executor, paths, provider  # noqa: F401  （注册 STT provide
 from .core.audio import find_ffmpeg
 from .core.pipeline import Pipeline
 
-__version__ = "0.4.0"
+__version__ = "0.5.0"
 
 DEFAULTS = {
     "model_root": r"H:\ASR_Enhance_Scripts",
@@ -35,6 +35,10 @@ DEFAULTS = {
     "silent_reply": "[这段语音里没有人声]",
     "voice_prefix": "（语音 {seconds}s）",
     "voice_fingerprint": False,
+    "lexicon_enable": True,
+    "lexicon_threshold": 0.85,
+    "lexicon_max_hints": 0,
+    "lexicon_per_sentence": 0,
     "separate_max_seconds": 0,
     "dialect_reply": "[这段语音没听清（可能是方言、口音，或背景音太重），可以卖萌表示没听懂]",
 }
@@ -85,6 +89,8 @@ class AsrEnhancePlugin(Star):
                 for key in (
                     "model_root", "enable_vad", "enable_yamnet", "enable_sensevoice",
                     "enable_separate", "max_seconds", "num_threads",
+                    "lexicon_enable", "lexicon_threshold",
+                    "lexicon_max_hints", "lexicon_per_sentence",
                 ):
                     value = self.config.get(key)
                     if value is not None and item.get(key) != value:

@@ -41,6 +41,10 @@ TEMPLATE = {
     "silent_reply": "[这段语音里没有人声]",
     "voice_prefix": "（语音 {seconds}s）",
     "voice_fingerprint": False,
+    "lexicon_enable": True,
+    "lexicon_threshold": 0.85,
+    "lexicon_max_hints": 0,
+    "lexicon_per_sentence": 0,
     "separate_max_seconds": 0,
     "dialect_reply": "[这段语音没听清（可能是方言、口音，或背景音太重），可以卖萌表示没听懂]",
 }
@@ -57,6 +61,11 @@ class ProviderAsrEnhance(STTProvider):
         self.silent_reply = str(cfg.get("silent_reply") or "[这段语音里没有人声]")
         self.voice_prefix = str(cfg.get("voice_prefix") or "")
         self.voice_fingerprint = bool(cfg.get("voice_fingerprint", False))
+        self.lexicon_enable = bool(cfg.get("lexicon_enable", True))
+        self.lexicon_threshold = float(cfg.get("lexicon_threshold", 0.85) or 0.85)
+        self.lexicon_max_hints = int(cfg.get("lexicon_max_hints", 0) or 0)
+        self.lexicon_per_sentence = int(cfg.get("lexicon_per_sentence", 0) or 0)
+        self.lexicon = self._build_lexicon()
         self.separate_max_seconds = float(cfg.get("separate_max_seconds", 0) or 0)
         self.dialect_reply = str(
             cfg.get("dialect_reply")
@@ -68,6 +77,44 @@ class ProviderAsrEnhance(STTProvider):
         self.enable_sensevoice = bool(cfg.get("enable_sensevoice", True))
         self._pipeline: Pipeline | None = None
         self.set_model("asr-enhance-local")
+
+    def _build_lexicon(self):
+        """词表放在数据目录（插件更新不会覆盖）；插件包内只保留 seed。"""
+        if not self.lexicon_enable:
+            return None
+        try:
+            import shutil
+
+            from .lexicon import Lexicon
+
+            seed = Path(__file__).resolve().parent.parent / "assets" / "hotwords_seed.txt"
+            path = (
+                Path("data")
+                / "plugin_data"
+                / "astrbot_plugin_sensevoice_asr_enhance"
+                / "lexicon"
+                / "hotwords.txt"
+            )
+            if not path.is_file():
+                path.parent.mkdir(parents=True, exist_ok=True)
+                if seed.is_file():
+                    shutil.copy2(seed, path)
+                    logger.info("[ASR+] 已从内置词表初始化：%s", path)
+            if not path.is_file():
+                logger.warning("[ASR+] 词表文件不存在：%s", path)
+                return None
+            lex = Lexicon(
+                path,
+                threshold=self.lexicon_threshold,
+                max_hints=self.lexicon_max_hints,
+                per_sentence=self.lexicon_per_sentence,
+            )
+            if lex.available:
+                logger.info("[ASR+] 词表疑似提示已启用：%d 条（%s）", lex.count, path)
+            return lex
+        except Exception as exc:  # noqa: BLE001
+            logger.warning(f"[ASR+] 词表初始化失败: {exc}")
+            return None
 
     # ---------------- 生命周期 ----------------
     def _ensure_pipeline(self) -> Pipeline:
@@ -166,6 +213,10 @@ class ProviderAsrEnhance(STTProvider):
                 (result.get("decision") or {}).get("path"),
             )
             return self.dialect_reply
+        # 词表疑似提示（只提示、不替换）
+        if self.lexicon is not None:
+            text, _hints = self.lexicon.apply(text)
+
         # 事件标注跟随声音事件开关：YAMNet 关闭时 timeline 为空，自然不标注
         text = self._annotate(result, text)
 

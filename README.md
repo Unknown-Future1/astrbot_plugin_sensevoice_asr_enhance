@@ -6,7 +6,7 @@
   纯 CPU / ONNX 推理，<strong>不需要 torch、不需要显卡、不依赖任何云端 API</strong>。
 </p>
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.4.0-blue" alt="version" />
+  <img src="https://img.shields.io/badge/version-0.5.0-blue" alt="version" />
   <img src="https://img.shields.io/badge/AstrBot-%E2%89%A5%204.29.4-orange" alt="astrbot" />
   <img src="https://img.shields.io/badge/backend-SenseVoice%20%2B%20UVR%20%2B%20YAMNet-4f9cf9" alt="backend" />
   <img src="https://img.shields.io/badge/license-MIT-green" alt="license" />
@@ -56,6 +56,7 @@ QQ 语音 → 插件 → 文字（含笑声/掌声等标注） → 大模型 →
 | 🔔 **声音事件** | YAMNet 识别笑声/掌声/咳嗽等，按时间戳内联进文本 |
 | ⏱️ **事件时间戳** | 例如「你们在说什么啊（笑声 3.2s）我也想听听」 |
 | 🎭 **情绪前缀** | SenseVoice 原生情绪，固定加「（开心）」前缀 |
+| 🧠 **词表纠错** | 同音词疑似提示，如「与生（疑：余生）」；内置 478 条词表，只提示不改字 |
 | 🏷️ **语音来源标记** | 转写文本前加「（语音 7.2s）」，让模型知道这是语音而不是打字 |
 | 🛟 **低质量兜底** | 转写不可信时再尝试分离抢救，仍不行返回「没听清」提示，避免垃圾文本 |
 | 🧩 **自动注册 STT** | 首次启动自动注册 provider `asr-enhance-local` 并设为默认 |
@@ -72,7 +73,7 @@ QQ 语音 → 插件 → 文字（含笑声/掌声等标注） → 大模型 →
 
 2. **模型组件包** 让DSH或豆包等大模型代劳。下载并解压到任意目录（如`H:\ASR_Enhance_Scripts`中）
 
-   ![快速上手](https://gcore.jsdelivr.net/gh/Unknown-Future1/ASR_Enhance_Scripts@b6ba205c16bb578b58ca875ea5833928a5d60d8e/images/quickstart.png)
+   ![快速上手](https://gcore.jsdelivr.net/gh/Unknown-Future1/astrbot_plugin_sensevoice_asr_enhance@7ac7b724e158ca0a843df7634d02826b14213a47/docs/quickstart.png)
 
    - 仓库：<https://github.com/Unknown-Future1/ASR_Enhance_Scripts>
 
@@ -80,7 +81,7 @@ QQ 语音 → 插件 → 文字（含笑声/掌声等标注） → 大模型 →
 
 ### 模型包结构
 
-> 组件包只从上面这个 Release 下载；插件本体与本仓库都不附带任何模型文件（含 0.6 MB 的 VAD）。
+> 组件包只从上面这个 Release 下载
 
 
 ```
@@ -93,7 +94,7 @@ ASR_Enhance_Scripts\
 └─ README.txt
 ```
 
-> 插件会自动在包内找子目录；`ffmpeg.exe` 放在包根、`ffmpeg\`、`ffmpeg\bin\` 都能识别。
+> 插件会自动在包内找子目录
 
 ---
 
@@ -107,7 +108,7 @@ ASR_Enhance_Scripts\
    → **保存并关闭** → **再重启 AstrBot！！**
    - 只填文件夹即可
 
-   ![设置步骤](https://gcore.jsdelivr.net/gh/Unknown-Future1/ASR_Enhance_Scripts@27dd853b99462fe99e8e6599b960b67b10c6c958/images/setup-step.png)
+   ![设置步骤](https://gcore.jsdelivr.net/gh/Unknown-Future1/astrbot_plugin_sensevoice_asr_enhance@7ac7b724e158ca0a843df7634d02826b14213a47/docs/setup-step.png)
 
 首次启动会自动：
 
@@ -142,10 +143,14 @@ QQ 语音
   │    ├─ 有音乐且没分离过 → 分离抢救 → 再识别
   │    └─ 仍低 → 返回「没听清」提示
   │
+  ├─ 词表纠错（可关）：同音词疑似提示，如「与生（疑：余生）」
+  │
   ├─ 事件标注（社交类全标；置信度低加「疑似」）
   │
   └─ 情绪前缀（SenseVoice 原生）→ 返回文字给大模型
 ```
+
+
 
 ### 判型规则
 
@@ -164,6 +169,7 @@ QQ 语音
 | 开启指纹 | `（语音 6.9s #d69511）（平静）…`（仅日志排查用，不对应消息 ID） |
 | 有笑声 | `你们在说什么啊（笑声 3.2s）我也想听听` |
 | 低置信事件 | `…（疑似掌声 5.0s）` |
+| 词表纠错 | `…离职后道歉（疑：倒欠）公司17万元…` |
 | 纯音乐/静音 | `[这段语音里没有人声]` |
 | 识别不可信 | `[这段语音没听清（可能是方言、口音，或背景音太重），可以卖萌表示没听懂]` |
 | 开情绪 | `（开心）你们在说什么啊（笑声 3.2s）我也想听听` |
@@ -198,6 +204,34 @@ QQ 语音
 | `enable_vad` | `bool` | `true` | 人声检测，防止纯音乐被硬转成文字 |
 | `enable_separate` | `bool` | `true` | 音乐主导时自动分离人声 |
 | `enable_yamnet` | `bool` | `true` | 声音事件判断。开启后会在对应句子后插入事件标记：确定写「（笑声 5.2s）」，低置信写「（疑似掌声 5.0s）」 |
+
+### 词表纠错
+
+| 参数 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `lexicon_enable` | `bool` | `true` | 启用疑似同音词提示（只提示，不替换原文） |
+| `lexicon_threshold` | `float` | `0.85` | 疑似判定阈值，越高越严格 |
+| `lexicon_max_hints` | `int` | `0` | 单条语音最多提示几处，`0`=不限制 |
+| `lexicon_per_sentence` | `int` | `0` | 单句最多提示几处，`0`=不限制 |
+
+词表文件：
+
+```
+data/plugin_data/astrbot_plugin_sensevoice_asr_enhance/lexicon/hotwords.txt
+```
+
+每行一个词条，格式：
+
+```
+# 目标词 | 别名 ~~~ 黑名单
+余生 | 与生 ~~~ 俱来
+绷不住 | 蹦不住
+```
+
+- 只写目标词也可以，同音字会自动匹配
+- 黑名单用于保护常见搭配，例如「与生俱来」不会提示
+- 手机号、邮箱不参与匹配
+- 改完保存，下一条语音生效
 
 ### 输出控制
 
