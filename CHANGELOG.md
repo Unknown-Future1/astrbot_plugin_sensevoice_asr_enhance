@@ -5,6 +5,16 @@ AstrBot 插件面板会读取本文件作为「更新日志」。
 
 ---
 
+## v0.5.1 — 2026-11-29
+
+### 修复
+
+- **日志记录器改为 `from astrbot.api import logger`**：`core/lexicon.py`、`core/hotword/__init__.py` 不再使用 Python 内置 `logging`，符合插件市场上架规则
+
+> 仅日志接入方式变化，功能与 0.5.0 相同。
+
+---
+
 ## v0.5.0 — 2026-11-29
 
 ### 新增

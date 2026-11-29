@@ -9,10 +9,9 @@
 
 from __future__ import annotations
 
-import logging
 from pathlib import Path
 
-logger = logging.getLogger("asr-enhance-lexicon")
+from astrbot.api import logger
 
 DEFAULT_HEADER = """# 词表：每行一个，格式
 #   目标词 | 别名1 | 别名2 ~~~ 黑名单1 | 黑名单2

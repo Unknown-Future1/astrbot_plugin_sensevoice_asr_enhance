@@ -6,7 +6,7 @@
   纯 CPU / ONNX 推理，<strong>不需要 torch、不需要显卡、不依赖任何云端 API</strong>。
 </p>
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.5.0-blue" alt="version" />
+  <img src="https://img.shields.io/badge/version-0.5.1-blue" alt="version" />
   <img src="https://img.shields.io/badge/AstrBot-%E2%89%A5%204.29.4-orange" alt="astrbot" />
   <img src="https://img.shields.io/badge/backend-SenseVoice%20%2B%20UVR%20%2B%20YAMNet-4f9cf9" alt="backend" />
   <img src="https://img.shields.io/badge/license-MIT-green" alt="license" />
