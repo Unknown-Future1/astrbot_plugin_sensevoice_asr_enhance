@@ -38,7 +38,7 @@
   "lexicon_enable": {
     "type": "bool",
     "description": "启用词表纠错提示",
-    "hint": "用于提示 ASR 语音转写疑似出错的词语，例如:余生 -> 转写成了 与生，开启后，交给模型的转写内容为「与生（疑：余生）」。可以自己添加纠错词内容，词表位置：(astrbot文件夹中)data/plugin_data/astrbot_plugin_sensevoice_asr_enhance/lexicon/hotwords.txt。改完一定记得保存！",
+    "hint": "用于提示 ASR 语音转写疑似出错的词语，例如:余生 -> 转写成了 与生，开启后，交给模型的转写内容为「与生（疑：余生）」。可以自己添加纠错词内容，词表位置：(C:/Users/<用户名>/.astrbot/data/plugin_data/astrbot_plugin_sensevoice_asr_enhance/lexicon/hotwords.txt。改完一定记得保存！",
     "default": true
   },
    "lexicon_reading": {
