@@ -6,7 +6,7 @@
   纯 CPU / ONNX 推理，<strong>不需要 torch、不需要显卡、不依赖任何云端 API</strong>。
 </p>
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.5.2-blue" alt="version" />
+  <img src="https://img.shields.io/badge/version-0.5.3-blue" alt="version" />
   <img src="https://img.shields.io/badge/AstrBot-%E2%89%A5%204.29.4-orange" alt="astrbot" />
   <img src="https://img.shields.io/badge/backend-SenseVoice%20%2B%20UVR%20%2B%20YAMNet-4f9cf9" alt="backend" />
   <img src="https://img.shields.io/badge/license-MIT-green" alt="license" />
@@ -211,7 +211,7 @@ QQ 语音
 | --- | --- | --- | --- |
 | `lexicon_enable` | `bool` | `true` | 启用疑似同音词提示（只提示，不替换原文） |
 | `lexicon_threshold` | `float` | `0.85` | 疑似判定阈值，越高越严格 |
-| `lexicon_reading` | `bool` | `true` | 提示里附上拼音，如「本金（běn jīn，疑：本鲸 běn jīng）」 |
+| `lexicon_reading` | `bool` | `true` | 提示里附上两边拼音，如「道歉（dào qiàn，疑：倒欠 dào qiàn）」 |
 | `lexicon_max_hints` | `int` | `0` | 单条语音最多提示几处，`0`=不限制 |
 | `lexicon_per_sentence` | `int` | `0` | 单句最多提示几处，`0`=不限制 |
 

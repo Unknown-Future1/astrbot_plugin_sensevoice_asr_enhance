@@ -142,8 +142,6 @@ class Lexicon:
             return f"（疑：{target}）"
         py_o, py_t = self._reading(origin), self._reading(target)
         if py_o and py_t:
-            if py_o == py_t:
-                return f"（{py_o}，疑：{target}）"
             return f"（{py_o}，疑：{target} {py_t}）"
         return f"（疑：{target}）"
 

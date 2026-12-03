@@ -19,7 +19,7 @@ from .core import executor, paths, provider  # noqa: F401  （注册 STT provide
 from .core.audio import find_ffmpeg
 from .core.pipeline import Pipeline
 
-__version__ = "0.5.2"
+__version__ = "0.5.3"
 
 DEFAULTS = {
     "model_root": r"H:\ASR_Enhance_Scripts",
