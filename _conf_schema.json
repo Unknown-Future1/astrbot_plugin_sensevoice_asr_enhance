@@ -47,6 +47,12 @@
     "hint": "0~1，越高越严格；默认 0.85",
     "default": 0.85
   },
+  "lexicon_reading": {
+    "type": "bool",
+    "description": "提示里附上拼音",
+    "hint": "开启后提示写成「本金（běn jīn，疑：本鲸 běn jīng）」，方便模型判断读音",
+    "default": true
+  },
   "lexicon_max_hints": {
     "type": "int",
     "description": "单条语音最多提示几处",

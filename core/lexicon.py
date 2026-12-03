@@ -31,11 +31,13 @@ class Lexicon:
         threshold: float = 0.85,
         max_hints: int = 3,
         per_sentence: int = 1,
+        show_reading: bool = True,
     ) -> None:
         self.path = Path(path) if path else None
         self.threshold = float(threshold)
         self.max_hints = int(max_hints)
         self.per_sentence = int(per_sentence)
+        self.show_reading = bool(show_reading)
         self._corrector = None
         self._mtime = 0.0
         self.available = False
@@ -48,7 +50,7 @@ class Lexicon:
             return ""
         try:
             if self.path.is_file():
-                return self.path.read_text(encoding="utf-8")
+                return self.path.read_text(encoding="utf-8-sig")
         except OSError as exc:
             logger.warning("[ASR+] 读取词表失败: %s", exc)
         return ""
@@ -121,7 +123,11 @@ class Lexicon:
         # 从后往前插入，避免位置偏移
         out = text
         for hit in sorted(chosen, key=lambda h: h["start"], reverse=True):
-            out = out[: hit["end"]] + f"（疑：{hit['target']}）" + out[hit["end"]:]
+            out = (
+                out[: hit["end"]]
+                + self._hint(hit["origin"], hit["target"])
+                + out[hit["end"] :]
+            )
 
         for hit in chosen:
             logger.info(
@@ -129,6 +135,29 @@ class Lexicon:
                 hit["origin"], hit["target"], hit["score"],
             )
         return out, chosen
+
+    def _hint(self, origin: str, target: str) -> str:
+        """行内提示：能拿到拼音时写成「本金（běn jīn，疑：本鲸 běn jīng）」。"""
+        if not self.show_reading:
+            return f"（疑：{target}）"
+        py_o, py_t = self._reading(origin), self._reading(target)
+        if py_o and py_t:
+            if py_o == py_t:
+                return f"（{py_o}，疑：{target}）"
+            return f"（{py_o}，疑：{target} {py_t}）"
+        return f"（疑：{target}）"
+
+    @staticmethod
+    def _reading(word: str) -> str:
+        """全汉字才注音；含英文/数字的不注音。"""
+        if not word or not all("\u4e00" <= ch <= "\u9fff" for ch in word):
+            return ""
+        try:
+            from pypinyin import Style, lazy_pinyin
+
+            return " ".join(lazy_pinyin(word, style=Style.TONE))
+        except Exception:  # noqa: BLE001
+            return ""
 
     @staticmethod
     def _sentence_indices(text: str) -> dict[int, int]:
@@ -140,3 +169,57 @@ class Lexicon:
             if ch in SENT_END:
                 idx += 1
         return mapping
+
+def merge_seed_entries(seed: Path, target: Path, sig_path: Path) -> int:
+    """把 seed 中目标词不在 target 里的条目追加到 target。
+
+    用 seed 的 hash 做标记：seed 未变化时直接返回，避免每次启动都扫描。
+    返回追加的条数。
+    """
+    import hashlib
+
+    try:
+        seed_text = seed.read_text(encoding="utf-8-sig")
+    except OSError:
+        return 0
+    digest = hashlib.md5(seed_text.encode("utf-8")).hexdigest()
+    try:
+        if sig_path.is_file() and sig_path.read_text(encoding="utf-8").strip() == digest:
+            return 0
+    except OSError:
+        pass
+
+    def targets(text: str) -> set[str]:
+        out: set[str] = set()
+        for line in text.splitlines():
+            line = line.strip()
+            if not line or line.startswith("#"):
+                continue
+            target_word = line.split("~~~", 1)[0].split("|", 1)[0].strip()
+            if target_word:
+                out.add(target_word)
+        return out
+
+    try:
+        target_text = target.read_text(encoding="utf-8-sig")
+    except OSError:
+        return 0
+
+    existing = targets(target_text)
+    missing = [
+        line.strip()
+        for line in seed_text.splitlines()
+        if line.strip()
+        and not line.strip().startswith("#")
+        and line.split("~~~", 1)[0].split("|", 1)[0].strip() not in existing
+    ]
+    if missing:
+        target.write_text(
+            target_text.rstrip() + "\n" + "\n".join(missing) + "\n",
+            encoding="utf-8",
+        )
+    try:
+        sig_path.write_text(digest, encoding="utf-8")
+    except OSError:
+        pass
+    return len(missing)

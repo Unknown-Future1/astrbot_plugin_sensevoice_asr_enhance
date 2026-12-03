@@ -6,7 +6,7 @@
   纯 CPU / ONNX 推理，<strong>不需要 torch、不需要显卡、不依赖任何云端 API</strong>。
 </p>
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.5.1-blue" alt="version" />
+  <img src="https://img.shields.io/badge/version-0.5.2-blue" alt="version" />
   <img src="https://img.shields.io/badge/AstrBot-%E2%89%A5%204.29.4-orange" alt="astrbot" />
   <img src="https://img.shields.io/badge/backend-SenseVoice%20%2B%20UVR%20%2B%20YAMNet-4f9cf9" alt="backend" />
   <img src="https://img.shields.io/badge/license-MIT-green" alt="license" />
@@ -56,7 +56,7 @@ QQ 语音 → 插件 → 文字（含笑声/掌声等标注） → 大模型 →
 | 🔔 **声音事件** | YAMNet 识别笑声/掌声/咳嗽等，按时间戳内联进文本 |
 | ⏱️ **事件时间戳** | 例如「你们在说什么啊（笑声 3.2s）我也想听听」 |
 | 🎭 **情绪前缀** | SenseVoice 原生情绪，固定加「（开心）」前缀 |
-| 🧠 **词表纠错** | 同音词疑似提示，如「与生（疑：余生）」；内置 478 条词表，只提示不改字 |
+| 🧠 **词表纠错** | 同音词疑似提示，如「与生（yú shēng，疑：余生）」；支持 520/3Q 这类数字英文写法 |
 | 🏷️ **语音来源标记** | 转写文本前加「（语音 7.2s）」，让模型知道这是语音而不是打字 |
 | 🛟 **低质量兜底** | 转写不可信时再尝试分离抢救，仍不行返回「没听清」提示，避免垃圾文本 |
 | 🧩 **自动注册 STT** | 首次启动自动注册 provider `asr-enhance-local` 并设为默认 |
@@ -211,6 +211,7 @@ QQ 语音
 | --- | --- | --- | --- |
 | `lexicon_enable` | `bool` | `true` | 启用疑似同音词提示（只提示，不替换原文） |
 | `lexicon_threshold` | `float` | `0.85` | 疑似判定阈值，越高越严格 |
+| `lexicon_reading` | `bool` | `true` | 提示里附上拼音，如「本金（běn jīn，疑：本鲸 běn jīng）」 |
 | `lexicon_max_hints` | `int` | `0` | 单条语音最多提示几处，`0`=不限制 |
 | `lexicon_per_sentence` | `int` | `0` | 单句最多提示几处，`0`=不限制 |
 
@@ -230,6 +231,8 @@ data/plugin_data/astrbot_plugin_sensevoice_asr_enhance/lexicon/hotwords.txt
 
 - 只写目标词也可以，同音字会自动匹配
 - 黑名单用于保护常见搭配，例如「与生俱来」不会提示
+- 支持数字/英文写法：`我爱你 | 520`、`谢谢你 | 3Q`、`一生一世 | 1314`
+- 数字会避开价钱/数量/日期（`520 元`、`第 520 期` 不提示）
 - 手机号、邮箱不参与匹配
 - 改完保存，下一条语音生效
 

@@ -19,7 +19,7 @@ from .core import executor, paths, provider  # noqa: F401  （注册 STT provide
 from .core.audio import find_ffmpeg
 from .core.pipeline import Pipeline
 
-__version__ = "0.5.1"
+__version__ = "0.5.2"
 
 DEFAULTS = {
     "model_root": r"H:\ASR_Enhance_Scripts",
@@ -37,6 +37,7 @@ DEFAULTS = {
     "voice_fingerprint": False,
     "lexicon_enable": True,
     "lexicon_threshold": 0.85,
+    "lexicon_reading": True,
     "lexicon_max_hints": 0,
     "lexicon_per_sentence": 0,
     "separate_max_seconds": 0,
@@ -89,7 +90,7 @@ class AsrEnhancePlugin(Star):
                 for key in (
                     "model_root", "enable_vad", "enable_yamnet", "enable_sensevoice",
                     "enable_separate", "max_seconds", "num_threads",
-                    "lexicon_enable", "lexicon_threshold",
+                    "lexicon_enable", "lexicon_threshold", "lexicon_reading",
                     "lexicon_max_hints", "lexicon_per_sentence",
                 ):
                     value = self.config.get(key)

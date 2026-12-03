@@ -29,6 +29,7 @@ class PhonemeCorrector:
         self.similar_threshold = similar_threshold
         self.hotwords: Dict[str, List[List[Phoneme]]] = {}
         self.blacklists: Dict[str, Set[str]] = {}
+        self.literals: Dict[str, str] = {}
         self.fast_rag = FastRAG(threshold=self.similar_threshold - 0.1)
         self._lock = threading.Lock()
 
@@ -43,6 +44,7 @@ class PhonemeCorrector:
 
         new_hotwords: Dict[str, List[List[Phoneme]]] = {}
         new_blacklists: Dict[str, Set[str]] = {}
+        new_literals: Dict[str, str] = {}
         for line in lines:
             hotword_part, _, blacklist_part = line.partition("~~~")
             parts = [p.strip() for p in hotword_part.split("|") if p.strip()]
@@ -54,10 +56,18 @@ class PhonemeCorrector:
                 continue
 
             phoneme_lists = []
-            for part in parts:
+            for index, part in enumerate(parts):
+                # 含英文/数字的“别名”只走字面匹配；目标词本身允许带英文（栓Q、yyds）
+                if index > 0 and any(ch.isascii() and ch.isalnum() for ch in part):
+                    continue
                 phons = get_phoneme_info(part)
                 if phons:
                     phoneme_lists.append(phons)
+            # 别名里带英文/数字的（520、3Q、yyds）走字面匹配
+            if any("\u4e00" <= ch <= "\u9fff" for ch in target):
+                for part in parts[1:]:
+                    if part and any(ch.isascii() and ch.isalnum() for ch in part):
+                        new_literals[part.lower()] = target
             if not phoneme_lists:
                 continue
 
@@ -69,6 +79,7 @@ class PhonemeCorrector:
         with self._lock:
             self.hotwords = new_hotwords
             self.blacklists = new_blacklists
+            self.literals = new_literals
             self.fast_rag = FastRAG(threshold=self.similar_threshold - 0.1)
             self.fast_rag.add_hotwords(new_hotwords)
 
@@ -132,6 +143,44 @@ class PhonemeCorrector:
                         )
         return candidates
 
+    _UNIT_AFTER = set("元块角毛分克斤两米个只条件号年月日点时秒折倍度岁人次份张楼层期%‰")
+    _UNIT_BEFORE = set("¥$￥#第号")
+
+    def _scan_literals(self, text: str) -> List[MatchResult]:
+        """字面匹配英文/数字写法（520、3Q），带数字/英文边界规则。"""
+        if not self.literals or not text:
+            return []
+        low = text.lower()
+        out: List[MatchResult] = []
+        for form, target in self.literals.items():
+            if len(form) < 2:
+                continue
+            start = low.find(form)
+            while start >= 0:
+                end = start + len(form)
+                if self._literal_edge_ok(text, start, end, form):
+                    out.append(MatchResult(start, end, 1.0, target))
+                start = low.find(form, start + 1)
+        return out
+
+    @classmethod
+    def _literal_edge_ok(cls, text: str, start: int, end: int, form: str) -> bool:
+        prev = text[start - 1] if start > 0 else ""
+        nxt = text[end] if end < len(text) else ""
+        # 英文/数字两端不能紧挨别的英文数字（3Q 不从 13Q 认，520 不从 1520 认）
+        if prev.isascii() and prev.isalnum():
+            return False
+        if nxt.isascii() and nxt.isalnum():
+            return False
+        # 数字写法不能是价钱/数量/日期（250 克、480 元、第 520 期）
+        if form.isdigit():
+            if nxt in cls._UNIT_AFTER or prev in cls._UNIT_BEFORE:
+                return False
+        # 邮箱附近不认
+        if "@" in text[max(0, start - 3) : end + 3]:
+            return False
+        return True
+
     @staticmethod
     def _tokenize_semantic_words(text: str) -> List[Tuple[str, int, int]]:
         """提取语义词（CJK 字符 / 英文单词 / 数字）的位置。"""
@@ -174,6 +223,7 @@ class PhonemeCorrector:
             fast_results = self.fast_rag.search(input_phonemes, top_k=0)
             input_processed = [p.info for p in input_phonemes]
             candidates = self._find_matches(text, fast_results, input_processed)
+            candidates += self._scan_literals(text)
 
         tokens = self._tokenize_semantic_words(text)
         # 已经是正确写法的长词，其覆盖范围内不再报子串误报

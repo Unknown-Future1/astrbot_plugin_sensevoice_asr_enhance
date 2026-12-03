@@ -43,6 +43,7 @@ TEMPLATE = {
     "voice_fingerprint": False,
     "lexicon_enable": True,
     "lexicon_threshold": 0.85,
+    "lexicon_reading": True,
     "lexicon_max_hints": 0,
     "lexicon_per_sentence": 0,
     "separate_max_seconds": 0,
@@ -63,6 +64,7 @@ class ProviderAsrEnhance(STTProvider):
         self.voice_fingerprint = bool(cfg.get("voice_fingerprint", False))
         self.lexicon_enable = bool(cfg.get("lexicon_enable", True))
         self.lexicon_threshold = float(cfg.get("lexicon_threshold", 0.85) or 0.85)
+        self.lexicon_reading = bool(cfg.get("lexicon_reading", True))
         self.lexicon_max_hints = int(cfg.get("lexicon_max_hints", 0) or 0)
         self.lexicon_per_sentence = int(cfg.get("lexicon_per_sentence", 0) or 0)
         self.lexicon = self._build_lexicon()
@@ -100,6 +102,13 @@ class ProviderAsrEnhance(STTProvider):
                 if seed.is_file():
                     shutil.copy2(seed, path)
                     logger.info("[ASR+] 已从内置词表初始化：%s", path)
+            elif seed.is_file():
+                # 插件更新后 seed 可能新增词条：只追加缺失项，不覆盖用户修改
+                from .lexicon import merge_seed_entries
+
+                added = merge_seed_entries(seed, path, path.parent / ".seed_sig")
+                if added:
+                    logger.info("[ASR+] 词表已合并 %d 条内置新增词", added)
             if not path.is_file():
                 logger.warning("[ASR+] 词表文件不存在：%s", path)
                 return None
@@ -108,6 +117,7 @@ class ProviderAsrEnhance(STTProvider):
                 threshold=self.lexicon_threshold,
                 max_hints=self.lexicon_max_hints,
                 per_sentence=self.lexicon_per_sentence,
+                show_reading=self.lexicon_reading,
             )
             if lex.available:
                 logger.info("[ASR+] 词表疑似提示已启用：%d 条（%s）", lex.count, path)
