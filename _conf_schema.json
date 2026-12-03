@@ -41,17 +41,17 @@
     "hint": "用于提示 ASR 语音转写疑似出错的词语，例如:余生 -> 转写成了 与生，开启后，交给模型的转写内容为「与生（疑：余生）」。可以自己添加纠错词内容，词表位置：(astrbot文件夹中)data/plugin_data/astrbot_plugin_sensevoice_asr_enhance/lexicon/hotwords.txt。改完一定记得保存！",
     "default": true
   },
+   "lexicon_reading": {
+    "type": "bool",
+    "description": "纠错提示里附上拼音",
+    "hint": "开启后纠错提示写成「本金（běn jīn，疑：本鲸 běn jīng）」，方便模型判断读音",
+    "default": true
+  },
   "lexicon_threshold": {
     "type": "float",
     "description": "疑似判定阈值",
     "hint": "0~1，越高越严格；默认 0.85",
     "default": 0.85
-  },
-  "lexicon_reading": {
-    "type": "bool",
-    "description": "提示里附上拼音",
-    "hint": "开启后提示写成「本金（běn jīn，疑：本鲸 běn jīng）」，方便模型判断读音",
-    "default": true
   },
   "lexicon_max_hints": {
     "type": "int",
@@ -111,12 +111,6 @@
     "description": "运行模式",
     "hint": "provider=把转写主动喂给后台大模型，使其理解语音内容（推荐）；chat=插件直接把文字发到群里",
     "default": "provider"
-  },
-  "voice_prefix": {
-    "type": "string",
-    "description": "转写文本前的语音标记",
-    "hint": "支持占位符 {seconds}（时长）；留空 = 不加。例如「（语音 {seconds}s）」→（语音 7.2s）",
-    "default": "（语音 {seconds}s）"
   },
   "voice_fingerprint": {
     "type": "bool",

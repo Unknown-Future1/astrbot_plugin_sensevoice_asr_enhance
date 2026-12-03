@@ -30,7 +30,7 @@ class PhonemeCorrector:
         self.hotwords: Dict[str, List[List[Phoneme]]] = {}
         self.blacklists: Dict[str, Set[str]] = {}
         self.literals: Dict[str, str] = {}
-        self.fast_rag = FastRAG(threshold=self.similar_threshold - 0.1)
+        self.fast_rag = FastRAG(threshold=max(0.5, self.similar_threshold - 0.25))
         self._lock = threading.Lock()
 
     def update_hotwords(self, hotword_text: str) -> int:
@@ -80,7 +80,7 @@ class PhonemeCorrector:
             self.hotwords = new_hotwords
             self.blacklists = new_blacklists
             self.literals = new_literals
-            self.fast_rag = FastRAG(threshold=self.similar_threshold - 0.1)
+            self.fast_rag = FastRAG(threshold=max(0.5, self.similar_threshold - 0.25))
             self.fast_rag.add_hotwords(new_hotwords)
 
         logger.debug(
@@ -108,9 +108,9 @@ class PhonemeCorrector:
                     hw_compare = [p.info[:5] for p in hw_phonemes]
 
                     # 只在预测结束位置附近搜索：热词长度 + 左右各 5 个音素缓冲
-                    window_size = len(hw_compare) + 10
+                    window_size = len(hw_compare) + 20
                     window_start = max(0, approx_end_idx - window_size)
-                    window_end = min(len(input_processed), approx_end_idx + 5)
+                    window_end = min(len(input_processed), approx_end_idx + 20)
                     local_input = input_processed[window_start:window_end]
 
                     for score, start_idx, end_idx in fuzzy_substring_search_constrained(

@@ -6,7 +6,7 @@
   纯 CPU / ONNX 推理，<strong>不需要 torch、不需要显卡、不依赖任何云端 API</strong>。
 </p>
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.5.3-blue" alt="version" />
+  <img src="https://img.shields.io/badge/version-0.5.2-blue" alt="version" />
   <img src="https://img.shields.io/badge/AstrBot-%E2%89%A5%204.29.4-orange" alt="astrbot" />
   <img src="https://img.shields.io/badge/backend-SenseVoice%20%2B%20UVR%20%2B%20YAMNet-4f9cf9" alt="backend" />
   <img src="https://img.shields.io/badge/license-MIT-green" alt="license" />
@@ -240,7 +240,6 @@ data/plugin_data/astrbot_plugin_sensevoice_asr_enhance/lexicon/hotwords.txt
 
 | 参数 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `voice_prefix` | `string` | `（语音 {seconds}s）` | 转写文本前的语音标记，`{seconds}` 会替换成时长；留空关闭 |
 | `voice_fingerprint` | `bool` | `false` | 在标记和日志里加 6 位音频指纹；**只标识音频内容，不对应消息 ID** |
 | `reply_with_audio` | `bool` | `true` | 文本后附一行「音乐占比 / 人声占比 / 音效」（chat 模式） |
 | `trigger_mode` | `string` | `always` | `always`=所有语音；`at`=@机器人才处理；`reply`=只处理引用语音 |

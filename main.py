@@ -19,7 +19,7 @@ from .core import executor, paths, provider  # noqa: F401  （注册 STT provide
 from .core.audio import find_ffmpeg
 from .core.pipeline import Pipeline
 
-__version__ = "0.5.3"
+__version__ = "0.5.2"
 
 DEFAULTS = {
     "model_root": r"H:\ASR_Enhance_Scripts",
@@ -33,7 +33,6 @@ DEFAULTS = {
     "mode": "provider",
     "quality_threshold": 0.5,
     "silent_reply": "[这段语音里没有人声]",
-    "voice_prefix": "（语音 {seconds}s）",
     "voice_fingerprint": False,
     "lexicon_enable": True,
     "lexicon_threshold": 0.85,

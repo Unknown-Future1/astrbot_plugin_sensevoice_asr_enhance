@@ -130,20 +130,20 @@ class Lexicon:
             )
 
         for hit in chosen:
-            logger.info(
+            logger.debug(
                 "[ASR+] 词表疑似：%s → %s（%.2f）",
                 hit["origin"], hit["target"], hit["score"],
             )
         return out, chosen
 
     def _hint(self, origin: str, target: str) -> str:
-        """行内提示：能拿到拼音时写成「本金（běn jīn，疑：本鲸 běn jīng）」。"""
+        """行内提示：道歉(dào qiàn,疑:倒欠 dào qiàn)。"""
         if not self.show_reading:
-            return f"（疑：{target}）"
+            return f"(疑:{target})"
         py_o, py_t = self._reading(origin), self._reading(target)
         if py_o and py_t:
-            return f"（{py_o}，疑：{target} {py_t}）"
-        return f"（疑：{target}）"
+            return f"({py_o},疑:{target} {py_t})"
+        return f"(疑:{target})"
 
     @staticmethod
     def _reading(word: str) -> str:

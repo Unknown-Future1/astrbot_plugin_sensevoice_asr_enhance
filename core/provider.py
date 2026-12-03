@@ -24,6 +24,7 @@ from .pipeline import Pipeline
 
 PROVIDER_TYPE = "asr_enhance_stt"
 PROVIDER_ID = "asr-enhance-local"
+VOICE_PREFIX = "（语音 {seconds}s）"
 
 TEMPLATE = {
     "id": PROVIDER_ID,
@@ -39,7 +40,6 @@ TEMPLATE = {
     "num_threads": 0,
     "quality_threshold": 0.5,
     "silent_reply": "[这段语音里没有人声]",
-    "voice_prefix": "（语音 {seconds}s）",
     "voice_fingerprint": False,
     "lexicon_enable": True,
     "lexicon_threshold": 0.85,
@@ -60,7 +60,6 @@ class ProviderAsrEnhance(STTProvider):
         self.num_threads = int(cfg.get("num_threads", 0) or 0)
         self.quality_threshold = float(cfg.get("quality_threshold", 0.5) if cfg.get("quality_threshold") is not None else 0.5)
         self.silent_reply = str(cfg.get("silent_reply") or "[这段语音里没有人声]")
-        self.voice_prefix = str(cfg.get("voice_prefix") or "")
         self.voice_fingerprint = bool(cfg.get("voice_fingerprint", False))
         self.lexicon_enable = bool(cfg.get("lexicon_enable", True))
         self.lexicon_threshold = float(cfg.get("lexicon_threshold", 0.85) or 0.85)
@@ -223,27 +222,34 @@ class ProviderAsrEnhance(STTProvider):
                 (result.get("decision") or {}).get("path"),
             )
             return self.dialect_reply
-        # 词表疑似提示（只提示、不替换）
+        # 词表疑似提示（行内改写，只提示不替换）
         if self.lexicon is not None:
             text, _hints = self.lexicon.apply(text)
 
         # 事件标注跟随声音事件开关：YAMNet 关闭时 timeline 为空，自然不标注
-        text = self._annotate(result, text)
+        body = self._annotate(result, text)
 
         # 情绪是 SenseVoice 原生输出，固定带上
-        if speech.get("emotion"):
-            text = f"（{speech['emotion']}）{text}"
+        emotion = speech.get("emotion") or ""
+        text = f"（{emotion}）{body}" if emotion else body
 
         duration = float((result.get("audio") or {}).get("duration") or 0.0)
         fingerprint = self._fingerprint(path) if self.voice_fingerprint else "-"
         text = self._decorate(text, duration, fingerprint)
-        logger.info(
-            "[ASR+] %.1fs%s → %s（%s）",
-            duration,
-            f" #{fingerprint}" if self.voice_fingerprint else "",
-            text[:60],
-            (result.get("decision") or {}).get("path"),
+
+        # 日志：前缀 + [情绪] + 原文（不带判型/箭头）
+        prefix = self._decorate("", duration, fingerprint)
+        tag = f"[{emotion}] " if emotion else ""
+        log_body = (
+            body
+            if len(body) <= 80
+            else body[:80] + "…(日志过长,已省略)"
         )
+        if prefix:
+            tail = tag or " "
+        else:
+            tail = tag or ""
+        logger.info("[ASR+]%s%s%s", prefix, tail, log_body)
         return text
 
     @staticmethod
@@ -261,10 +267,8 @@ class ProviderAsrEnhance(STTProvider):
             return "-"
 
     def _decorate(self, text: str, duration: float, fingerprint: str) -> str:
-        """按配置给文本加「（语音 Xs #指纹）」前缀。"""
-        if not self.voice_prefix:
-            return text
-        prefix = self.voice_prefix.replace("{seconds}", f"{duration:.1f}")
+        """给文本加「（语音 Xs #指纹）」前缀（固定开启）。"""
+        prefix = VOICE_PREFIX.replace("{seconds}", f"{duration:.1f}")
         if "{fingerprint}" in prefix:
             prefix = prefix.replace("{fingerprint}", fingerprint if self.voice_fingerprint else "")
         elif self.voice_fingerprint:
